@@ -36,7 +36,7 @@ class OfficialChannel:
             )
         except Exception as exc:
             hint = "官方归档查询失败"
-            if "HTTP 404" in str(exc):
+            if getattr(exc, "status", None) == 404 or "HTTP 404" in str(exc):
                 hint += "；请确认消息已采集，且 TS 网关已升级至 v0.3.0"
             raise ChannelError(hint + " (" + type(exc).__name__ + ")") from exc
         actual = result.get("scope", {})

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from aiohttp import ContentTypeError
 
 from astrbot_plugin_context_enishi.awareness.service import ChatAwareness
 from astrbot_plugin_context_enishi.channels.content_refs import ContentRef
@@ -306,8 +307,19 @@ async def test_media_and_content_references_reject_account_and_peer_namespace_ch
         await service.chat_sources.message(event, "current")
 
 
-async def test_gateway_unavailable_does_not_block_reference_only_preparation(official):
-    official.gateway.failure = RuntimeError("QQ gateway HTTP 404")
+@pytest.mark.parametrize(
+    "failure",
+    [
+        RuntimeError("QQ gateway HTTP 404"),
+        ContentTypeError(
+            SimpleNamespace(real_url="http://gateway.test/missing"), (), status=404
+        ),
+    ],
+)
+async def test_gateway_unavailable_does_not_block_reference_only_preparation(
+    official, failure
+):
+    official.gateway.failure = failure
     official.event.message_obj.message = [
         dict(type="image", file="https://images.test/current.png")
     ]
@@ -316,6 +328,29 @@ async def test_gateway_unavailable_does_not_block_reference_only_preparation(off
     assert req.image_urls == []
     assert "v0.3.0" in official.event.get_extra("_enishi_official_error")
     assert "qqofficial://" in str(req.extra_user_content_parts)
+
+
+async def test_official_cron_environment_does_not_fabricate_a_native_message(official):
+    event = copy.copy(official.event)
+    event.platform = "cron"
+    event.context_obj = SimpleNamespace(
+        get_platform_inst=lambda platform: SimpleNamespace(
+            config={"type": "qq_gateway"}
+        )
+    )
+    event.message_obj = SimpleNamespace(
+        raw_message={}, message=[], message_id="scheduler-id", self_id="BOT-OPEN-ID"
+    )
+    event.extra = {}
+    awareness = ChatAwareness(
+        official.service.context, official.service.settings, lambda event: True
+    )
+    result = await awareness.environment(event)
+    assert result["current_speaker"]["actor_type"] == "system"
+    assert result["current_speaker"]["user_id"] is None
+    assert event_record(event)["message_id"] is None
+    assert await official.service.channels.current_images(event) == []
+    assert all("/messages/" not in path for _, path, _ in official.gateway.calls)
 
 
 async def test_official_flow_keeps_only_local_cursors_and_commits_after_history_save(

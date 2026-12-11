@@ -67,7 +67,11 @@ class ContextOrganizer:
             and self.text_factory is not None
             and self.settings.awareness_for_event(event).enabled
         ):
-            if platform_name(event) == "qq_official" and self.channels is not None:
+            if (
+                platform_name(event) == "qq_official"
+                and str(event.get_platform_name()).lower() != "cron"
+                and self.channels is not None
+            ):
                 try:
                     await self.channels.official(event).current()
                 except ChannelError as exc:

@@ -135,6 +135,8 @@ def telegram_record(event, payload):
 
 
 def event_record(event):
+    if str(event.get_platform_name()).lower() == "cron":
+        return _record(None, None, None, None, "", [])
     if platform_name(event) == "qq_official":
         from .official import event_record as official_record
 
@@ -146,8 +148,6 @@ def event_record(event):
         result = telegram_record(event, payload)
     else:
         result = qq_record(event, raw)
-    if str(event.get_platform_name()).lower() == "cron":
-        return _record(None, None, None, None, "", [])
     if field(raw, "post_type") == "notice":
         result["message_id"] = None
     elif not result["message_id"]:

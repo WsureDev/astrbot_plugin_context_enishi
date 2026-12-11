@@ -50,7 +50,10 @@ class ChatAwareness:
 
     async def environment(self, event, limit=8):
         self.require_enabled(event)
-        if platform_name(event) == "qq_official":
+        if (
+            platform_name(event) == "qq_official"
+            and str(event.get_platform_name()).lower() != "cron"
+        ):
             await self.sources.official(event).current()
         now = time.time()
         snapshot = dict(current_speaker=current_speaker(event, now))

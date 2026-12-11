@@ -4,7 +4,7 @@ Enishi v0.5.0 通过 TS 网关支持官方 QQ 的群聊、C2C、频道及频道�
 
 ## 安装顺序与配置
 
-1. 更新 [QQ Official Gateway](https://github.com/WsureDev/qq-official-gateway) 至 v0.3.0。沿用原数据目录、账号标识和凭证，不要使用会操作 AstrBot 的历史混合部署脚本。没有数据库结构迁移；旧会话缺失机器人身份时，网关通过 /users/@me 补取身份并保留原恢复序号。
+1. 更新 [QQ Official Gateway](https://github.com/WsureDev/qq-official-gateway) 至 v0.3.0。沿用原数据目录、账号标识和凭证，不要使用会操作 AstrBot 的历史混合部署脚本。启动时自动补建媒体来源 URL 索引，无需手工搬运历史；旧会话缺失机器人身份时，网关通过 /users/@me 补取身份并保留原恢复序号。
 2. 继续使用 [QQ 网关桥接插件](https://github.com/WsureDev/astrbot_plugin_qq_gateway) v0.2.0。现有 gateway_url、gateway_account_id 和平台实例 ID 保持原配置。
 3. 从本 GitHub 仓库更新 Enishi v0.5.0，由你自行安装和启停 AstrBot。
 4. 在「渠道上下文设置」添加 **QQ 官方（TS 网关）**。已有 QQ（NapCat）条目不会自动套用到官方渠道。适用范围中的 platform_id 填 AstrBot 原实例 ID，chat_id 填官方群／会话 OpenID，留空应用全部。
