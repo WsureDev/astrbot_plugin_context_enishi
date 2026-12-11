@@ -151,7 +151,19 @@ class Settings:
                 selected, specificity = rule, score
         return selected
 
+    def official_enabled(self, event: Any) -> bool:
+        if platform_name(event) != "qq_official":
+            return False
+        selected = self.config.get("official_gateway", {})
+        return (
+            isinstance(selected, dict)
+            and selected.get("enabled") is True
+            and bool(self._rule(event))
+        )
+
     def for_event(self, event: Any) -> Policy:
+        if platform_name(event) == "qq_official" and not self.official_enabled(event):
+            return Policy()
         rule = self._rule(event)
         selected = rule.get("context", rule)
         if not isinstance(selected, dict):
@@ -179,6 +191,8 @@ class Settings:
         )
 
     def awareness_for_event(self, event: Any) -> AwarenessPolicy:
+        if platform_name(event) == "qq_official" and not self.official_enabled(event):
+            return AwarenessPolicy(enabled=False)
         selected = self._rule(event).get("awareness", {})
         if not isinstance(selected, dict):
             raise ValueError("聊天感知增强设置必须是一个配置对象")
@@ -196,6 +210,8 @@ class Settings:
         )
 
     def flow_enabled(self, event):
+        if platform_name(event) == "qq_official" and not self.official_enabled(event):
+            return False
         return bool(
             self._rule(event).get("context", {}).get("group_flow_enabled", False)
         )

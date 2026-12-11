@@ -17,9 +17,30 @@ class ChannelTransport:
         self.timeout = settings.integer("request_timeout_seconds", 30, 1, 120)
 
     def official(self, event):
+        if not self.settings.official_enabled(event):
+            raise ChannelError("官方网关适配未启用；仅使用官方渠道时按需开启")
+        if not self.has_official_gateway(event):
+            raise ChannelError("当前官方实例未提供 QQ 网关传输；保留框架原有处理")
+        event.set_extra("_enishi_official_active", True)
         from .official import OfficialChannel
 
         return OfficialChannel(self, event)
+
+    def has_official_gateway(self, event):
+        try:
+            gateway = getattr(self.client(event), "gateway", None)
+            return (
+                gateway is not None
+                and callable(getattr(gateway, "call", None))
+                and all(
+                    isinstance(getattr(gateway, key, None), str)
+                    and getattr(gateway, key)
+                    for key in ("account_id", "account_path", "base_url")
+                )
+                and gateway.account_path.startswith("/api/accounts/")
+            )
+        except Exception:
+            return False
 
     def client(self, event: Any, telegram: bool = False):
         current = getattr(event, "client" if telegram else "bot", None)

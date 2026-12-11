@@ -51,7 +51,9 @@ def event_meta(event):
         "platform_meta.id": str(event.get_platform_id()),
         "session_id": str(field(obj, "session_id") or scope(event)),
     }
-    if platform_name(event) == "qq_official":
+    if platform_name(event) == "qq_official" and event.get_extra(
+        "_enishi_official_active", False
+    ):
         from ..settings import official_peer
 
         metadata["source"] = "qq_gateway_archive"
@@ -138,6 +140,17 @@ def event_record(event):
     if str(event.get_platform_name()).lower() == "cron":
         return _record(None, None, None, None, "", [])
     if platform_name(event) == "qq_official":
+        if not event.get_extra("_enishi_official_active", False):
+            obj = event.message_obj
+            sender = field(obj, "sender", {})
+            return _record(
+                field(obj, "message_id"),
+                field(obj, "timestamp"),
+                field(sender, "user_id") or event.get_sender_id(),
+                field(sender, "nickname"),
+                field(obj, "message_str"),
+                framework_components(field(obj, "message", [])),
+            )
         from .official import event_record as official_record
 
         return official_record(event)

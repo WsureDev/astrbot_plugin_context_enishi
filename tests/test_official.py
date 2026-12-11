@@ -167,6 +167,7 @@ class Gateway:
 
 @pytest.fixture
 def official(service, monkeypatch):
+    service.config["official_gateway"] = {"enabled": True}
     monkeypatch.setattr(
         "astrbot_plugin_context_enishi.awareness.participants.time.time", lambda: NOW
     )
@@ -357,6 +358,7 @@ async def test_official_flow_keeps_only_local_cursors_and_commits_after_history_
     official, tmp_path
 ):
     state = flow_service(tmp_path)
+    state.config["official_gateway"] = {"enabled": True}
     state.config["channel_settings"].append(
         dict(__template_key="qq_official", context=dict(group_flow_enabled=True))
     )
@@ -398,6 +400,7 @@ async def test_official_clear_invalidates_pending_generation_without_deleting_ga
     official, tmp_path
 ):
     state = flow_service(tmp_path)
+    state.config["official_gateway"] = {"enabled": True}
     state.config["channel_settings"].append(
         dict(__template_key="qq_official", context=dict(group_flow_enabled=True))
     )
@@ -426,6 +429,7 @@ async def test_official_conversation_boundary_excludes_older_archived_messages(
     official, tmp_path, command
 ):
     state = flow_service(tmp_path)
+    state.config["official_gateway"] = {"enabled": True}
     state.config["channel_settings"].append(
         dict(__template_key="qq_official", context=dict(group_flow_enabled=True))
     )

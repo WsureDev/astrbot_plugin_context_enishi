@@ -74,7 +74,6 @@ def test_schema_defaults_and_save_validate_with_actual_astrbot_code():
     assert {entry["__template_key"] for entry in validated["channel_settings"]} == {
         "qq",
         "telegram",
-        "qq_official",
     }
     assert validated["channel_settings"][0]["context"]["image_mode"] == "disabled"
     assert validated["channel_settings"][1]["context"]["caption_cache_ttl_hours"] == 0

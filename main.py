@@ -103,7 +103,12 @@ class EnishiPlugin(Star):
         plugins = getattr(event, "plugins_name", None)
         if plugins is not None and PLUGIN not in plugins:
             return False
-        return platform_name(event) in {"qq", "telegram", "qq_official"}
+        platform = platform_name(event)
+        if platform == "qq_official":
+            return self.settings.official_enabled(
+                event
+            ) and self.awareness.sources.has_official_gateway(event)
+        return platform in {"qq", "telegram"}
 
     @filter.on_waiting_llm_request()
     async def log_waiting_request(self, event: AstrMessageEvent):

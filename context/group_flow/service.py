@@ -469,6 +469,20 @@ class GroupFlow:
         if not event.get_group_id() or self.store is None:
             raise ChannelError("群聊流水只支持群聊")
         official = platform_name(event) == "qq_official"
+        if official and (
+            not self.settings.official_enabled(event)
+            or not self.channels.has_official_gateway(event)
+        ):
+            return dict(
+                enabled=False,
+                running=False,
+                blocked="官方适配未启用或未提供网关传输",
+                records=0,
+                latest_seq=0,
+                cursor=0,
+                pending=0,
+                source="unavailable",
+            )
         if official:
             await self._official_target(event)
         cid = await self.context.conversation_manager.get_curr_conversation_id(

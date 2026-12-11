@@ -1,6 +1,5 @@
 {
   "channel_settings": {
-    "hint": "选择 QQ（NapCat）、QQ 官方（TS 网关）或 Telegram，再分别设置上下文、聊天环境及适用范围。",
     "default": [
       {
         "__template_key": "qq",
@@ -47,31 +46,9 @@
           "platform_id": "",
           "chat_id": ""
         }
-      },
-      {
-        "__template_key": "qq_official",
-        "context": {
-          "image_mode": "disabled",
-          "caption_provider_id": "",
-          "caption_fallback_provider_ids": [],
-          "caption_cache_ttl_hours": 0,
-          "max_caption_chars": 4000,
-          "group_flow_enabled": false
-        },
-        "awareness": {
-          "enabled": true,
-          "inject_environment": false,
-          "summary_members": 8,
-          "summary_max_chars": 1600,
-          "max_participants": 100,
-          "scan_pages": 10
-        },
-        "scope": {
-          "platform_id": "",
-          "chat_id": ""
-        }
       }
     ],
+    "hint": "选择 QQ（NapCat）、QQ 官方（TS 网关）或 Telegram，再分别设置上下文、聊天环境及适用范围。",
     "templates": {
       "qq": {
         "name": "QQ（NapCat）",
@@ -615,6 +592,19 @@
         "description": "闲置工具结果收纳为可恢复引用",
         "default": true,
         "hint": "当前任务保留完整文本结果；收起后保留调用配对和完整存档。图片仍沿用原生 ID 和图片策略。"
+      }
+    }
+  },
+  "official_gateway": {
+    "type": "object",
+    "description": "QQ 官方网关适配（可选）",
+    "hint": "仅使用 QQ 官方网关时开启。NapCat、Telegram 用户无需开启、无需安装官方桥接或部署网关。",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用官方网关适配",
+        "default": false,
+        "hint": "默认关闭。开启后仍需添加 QQ 官方渠道条目，且对应实例已提供网关传输。关闭时不加载官方适配模块。"
       }
     }
   }

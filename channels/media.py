@@ -79,6 +79,10 @@ class MediaSources(ChannelTransport):
         platform = platform_name(event)
         images: list[SourceImage] = []
         if platform == "qq_official":
+            if not self.settings.official_enabled(
+                event
+            ) or not self.has_official_gateway(event):
+                return []
             if str(event.get_platform_name()).lower() == "cron":
                 return []
             from .official import fallback_images

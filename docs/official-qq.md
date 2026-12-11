@@ -1,16 +1,20 @@
 # QQ 官方渠道
 
-Enishi v0.5.0 通过 TS 网关支持官方 QQ 的群聊、C2C、频道及频道私信。使用官方 OpenID 和独立会话命名空间，不依赖 OneBot，也不把 OpenID 当作 QQ 号。
+Enishi 通过可选 TS 网关集成支持官方 QQ 的群聊、C2C、频道及频道私信。v0.5.1 起官方适配默认关闭；NapCat／Telegram 用户无需安装任何官方相关组件，也不会加载官方适配模块或探测网关。使用官方 OpenID 和独立会话命名空间，不依赖 OneBot，也不把 OpenID 当作 QQ 号。
 
 ## 安装顺序与配置
 
 1. 更新 [QQ Official Gateway](https://github.com/WsureDev/qq-official-gateway) 至 v0.3.0。沿用原数据目录、账号标识和凭证，不要使用会操作 AstrBot 的历史混合部署脚本。启动时自动补建媒体来源 URL 索引，无需手工搬运历史；旧会话缺失机器人身份时，网关通过 /users/@me 补取身份并保留原恢复序号。
 2. 继续使用 [QQ 网关桥接插件](https://github.com/WsureDev/astrbot_plugin_qq_gateway) v0.2.0。现有 gateway_url、gateway_account_id 和平台实例 ID 保持原配置。
-3. 从本 GitHub 仓库更新 Enishi v0.5.0，由你自行安装和启停 AstrBot。
-4. 在「渠道上下文设置」添加 **QQ 官方（TS 网关）**。已有 QQ（NapCat）条目不会自动套用到官方渠道。适用范围中的 platform_id 填 AstrBot 原实例 ID，chat_id 填官方群／会话 OpenID，留空应用全部。
+3. 从本 GitHub 仓库更新 Enishi v0.5.1，由你自行安装和启停 AstrBot。
+4. 开启 **QQ 官方网关适配（可选）→ 启用官方网关适配**，对应 official_gateway.enabled=true，再在「渠道上下文设置」添加 **QQ 官方（TS 网关）**。已有 QQ（NapCat）条目不会自动套用到官方渠道。适用范围中的 platform_id 填 AstrBot 原实例 ID，chat_id 填官方群／会话 OpenID，留空应用全部。
 5. 按需打开「聊天感知增强 → 注入聊天环境」和「上下文整理 → 接管群聊流水」，选择图片模式及视觉转述模型。两类开关相互独立。
 
 群聊流水不能与同范围的旧 Group Context Flow 或 AstrBot 的 group_icl_enable 同时注入；冲突时会停止自己的流水并给出原因。群主需要在 QQ 群设置中为机器人开启全量消息，才能采集未 @ 机器人的群消息。
+
+只有开关启用、官方条目匹配、实例提供兼容的 gateway 传输三项都满足时才接管。没有桥接的官方直连用户继续使用框架原功能，不会因安装 Enishi 而访问私有网关。即使曾在 v0.5.0 自动生成过官方条目，新增总开关也默认关闭，需要使用者明确开启。
+
+普通渠道有独立 CI：不签出官方 SDK 或桥接插件，主动阻止导入 botpy、官方协议模块及 Enishi 可选官方模块，再运行 NapCat／Telegram 与通用功能测试。官方功能测试单独保留在版本矩阵中。
 
 ## 支持范围
 
