@@ -62,6 +62,9 @@ def members(event, result):
         metadata["group.group_name"] = chat["name"]
     if chat.get("member_count") is not None:
         metadata["group.member_count"] = chat["member_count"]
+    for key in ("description", "category", "tags", "info_available", "official_status"):
+        if key in chat and chat[key] is not None:
+            metadata["group." + key] = chat[key]
     records = []
     for person in result.get("participants", []):
         records.append(
