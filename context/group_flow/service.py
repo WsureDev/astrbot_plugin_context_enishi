@@ -23,8 +23,9 @@ from ...channels.meta import (
     table,
 )
 from ...channels.native import field
-from ...channels.transport import ChannelError
+from ...channels.transport import ChannelError, ChannelTransport
 from ...observability import Diagnostics
+from ...settings import platform_name
 from ...storage.files import run_io
 from .history import HistorySaveHook, contains_proof
 from .replies import SelfReplies
@@ -58,6 +59,7 @@ class GroupFlow:
     def __init__(self, owner):
         self.owner = owner
         self.context, self.settings = owner.context, owner.settings
+        self.channels = ChannelTransport(self.context, self.settings)
         self.diagnostics = Diagnostics(self.settings.config)
         self.store = None
         self.hook = HistorySaveHook(self)
@@ -141,6 +143,8 @@ class GroupFlow:
     async def record(self, event, *, force=False):
         if not self.enabled(event):
             return None
+        if platform_name(event) == "qq_official":
+            return await self._official_target(event)
         record = event_record(event)
         config = self.settings.flow_options()
         self_id = str(field(event.message_obj, "self_id", "") or "")
@@ -184,6 +188,22 @@ class GroupFlow:
                 config["max_log_records"],
             )
 
+    async def _official_target(self, event, reset=False):
+        official = self.channels.official(event)
+        view = await official.current()
+        target = int(view["archiveId"])
+        source_key = json.dumps(
+            [official.gateway.account_id, official.peer_kind, official.peer_id],
+            ensure_ascii=False,
+        )
+        operation = self.store.observe_external
+        if reset:
+            operation = self.store.reset_external
+        await self._io(
+            operation, event.unified_msg_origin, target, event_meta(event), source_key
+        )
+        return target
+
     async def prepare(self, event, request, text_factory):
         if not self.enabled(event) or not field(field(request, "conversation"), "cid"):
             return
@@ -202,7 +222,16 @@ class GroupFlow:
         scope, cid = event.unified_msg_origin, request.conversation.cid
         current = event_record(event)
         metadata = event_meta(event)
-        window = await self._io(self.store.window, scope, cid, trigger)
+        if platform_name(event) == "qq_official":
+            cursor = await self._io(self.store.external_cursor, scope, cid)
+            window = {
+                **cursor,
+                **await self.channels.official(event).window(
+                    cursor["cursor"], trigger, self.settings.flow_options()
+                ),
+            }
+        else:
+            window = await self._io(self.store.window, scope, cid, trigger)
         if self.closed or not self.active:
             return
         raw_contexts = field(request, "contexts", []) or []
@@ -276,11 +305,12 @@ class GroupFlow:
         else:
             request._enishi_flow_delta = None
         request.contexts = contexts
-        current_meta = dict(metadata, source="enishi_live", injected_count=len(records))
+        source = window.get("source", "enishi_live")
+        current_meta = dict(metadata, source=source, injected_count=len(records))
         if skipped:
             current_meta.update(skipped_count=skipped, coverage=FLOW_BUDGET_COVERAGE)
         if not records and not skipped:
-            current_meta["coverage"] = (
+            current_meta["coverage"] = window.get("coverage") or (
                 "No additional group messages to inject from Enishi's own live log; "
                 "only messages received while enabled are available."
             )
@@ -438,26 +468,41 @@ class GroupFlow:
     async def status(self, event):
         if not event.get_group_id() or self.store is None:
             raise ChannelError("群聊流水只支持群聊")
+        official = platform_name(event) == "qq_official"
+        if official:
+            await self._official_target(event)
         cid = await self.context.conversation_manager.get_curr_conversation_id(
             event.unified_msg_origin
         )
         snapshot = await self._io(self.store.dump, event.unified_msg_origin)
+        count = len(snapshot["records"])
+        if official:
+            window = await self.channels.official(event).window(
+                snapshot["flow"]["floor"],
+                snapshot["flow"]["last_seq"] + 1,
+                self.settings.flow_options(),
+            )
+            count = window["total"]
         return dict(
             enabled=self.settings.flow_enabled(event),
             running=self.enabled(event),
             blocked=self.conflict(event),
-            records=len(snapshot["records"]),
+            records=count,
             latest_seq=snapshot["flow"]["last_seq"],
             cursor=max(snapshot["flow"]["floor"], snapshot["cursors"].get(cid, 0)),
             pending=sum(
                 p.scope == event.unified_msg_origin for p in self.pending.values()
             ),
+            source="qq_gateway_archive" if official else "enishi_live",
         )
 
     async def clear(self, event):
         if not event.get_group_id():
             raise ChannelError("群聊流水只支持群聊")
-        await self._io(self.store.clear, event.unified_msg_origin)
+        if platform_name(event) == "qq_official":
+            await self._official_target(event, reset=True)
+        else:
+            await self._io(self.store.clear, event.unified_msg_origin)
         for run_id, pending in list(self.pending.items()):
             if pending.scope == event.unified_msg_origin:
                 self._drop(run_id)

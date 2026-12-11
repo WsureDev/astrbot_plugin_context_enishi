@@ -1,13 +1,16 @@
 name: astrbot_plugin_context_enishi
 display_name: Context Enishi
 desc: 使用紧凑 META 整理聊天上下文，内置群聊流水、工具与 Skill 收纳，支持图片按需转述及人员与历史查询。
-version: v0.4.5
+version: v0.5.0
 author: WsureDev
 repo: https://github.com/WsureDev/astrbot_plugin_context_enishi
 astrbot_version: ">=4.28.0"
 support_platforms:
   - aiocqhttp
   - telegram
+  - qq_official
+  - qq_gateway
+  - qq_official_webhook
 pages:
   - name: capabilities
     title: 工具与 Skill 管理

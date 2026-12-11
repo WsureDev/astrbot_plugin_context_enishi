@@ -54,10 +54,55 @@ def platform_name(event: Any) -> str:
         instance = getter(event.get_platform_id()) if callable(getter) else None
         config = getattr(instance, "config", {}) or {}
         name = str(config.get("type", name)).lower()
-    return {"aiocqhttp": "qq", "onebot": "qq", "napcat": "qq"}.get(name, name)
+    return {
+        "aiocqhttp": "qq",
+        "onebot": "qq",
+        "napcat": "qq",
+        "qq_gateway": "qq_official",
+        "qq_official_webhook": "qq_official",
+    }.get(name, name)
+
+
+def official_peer(event: Any) -> tuple[str, str]:
+    from .channels.native import field
+
+    metadata = event.get_extra("qq_gateway", {}) or {}
+    event_type = str(metadata.get("event_type", ""))
+    raw = field(event.message_obj, "raw_message", {})
+    payload = field(raw, "raw_data", raw)
+    if (
+        event_type == "DIRECT_MESSAGE_CREATE"
+        or field(payload, "guild_id")
+        and not field(payload, "channel_id")
+    ):
+        return "dm", str(field(payload, "guild_id", ""))
+    if event_type in {"AT_MESSAGE_CREATE", "MESSAGE_CREATE"} or field(
+        payload, "channel_id"
+    ):
+        return "channel", str(field(payload, "channel_id") or event.get_group_id())
+    if (
+        event_type.startswith("GROUP_")
+        or field(payload, "group_openid")
+        or event.get_group_id()
+    ):
+        return "group", str(field(payload, "group_openid") or event.get_group_id())
+    return "c2c", str(event.get_sender_id())
+
+
+def reference_scheme(platform: str) -> str:
+    return {"qq_official": "qqofficial"}.get(platform, platform)
+
+
+def reference_scope(event: Any) -> str:
+    if platform_name(event) == "qq_official":
+        kind, peer = official_peer(event)
+        return kind + ":" + peer
+    return scope(event)
 
 
 def scope(event: Any) -> str:
+    if platform_name(event) == "qq_official":
+        return official_peer(event)[1]
     return str(event.get_group_id() or event.get_sender_id())
 
 

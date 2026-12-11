@@ -229,7 +229,9 @@ class RunnerIntegration:
                     token = TRANSFER_CONTEXT.set(run_context)
                     try:
                         for reference in references:
-                            if str(reference).startswith(("qq://", "telegram://")):
+                            if str(reference).startswith(
+                                ("qq://", "qqofficial://", "telegram://")
+                            ):
                                 path, _ = await integration.owner.channels.fetch_image(
                                     event, reference
                                 )

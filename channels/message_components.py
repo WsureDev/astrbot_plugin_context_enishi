@@ -39,7 +39,7 @@ def component(kind, **values):
 
 def referenced_component(event, kind, mid, index):
     values = {}
-    if event is not None and mid and platform_name(event) == "qq":
+    if event is not None and mid and platform_name(event) in {"qq", "qq_official"}:
         values["id"] = ContentRef.for_message(event, kind, mid, index).uri
     return component(kind.title(), **values)
 

@@ -6,6 +6,7 @@ from ..channels.messages import event_record
 from ..channels.meta import table
 from ..channels.native import field
 from ..channels.transport import ChannelError
+from ..settings import platform_name
 from . import render
 from .participants import ParticipantDirectory, current_speaker
 from .sources import ChatSources
@@ -49,6 +50,8 @@ class ChatAwareness:
 
     async def environment(self, event, limit=8):
         self.require_enabled(event)
+        if platform_name(event) == "qq_official":
+            await self.sources.official(event).current()
         now = time.time()
         snapshot = dict(current_speaker=current_speaker(event, now))
         snapshot["current_speaker"].pop("message_key", None)

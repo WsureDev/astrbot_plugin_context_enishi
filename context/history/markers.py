@@ -6,7 +6,9 @@ import re
 
 from ...channels.native import field
 
-MARKER = re.compile(r"^\[图片 id=((?:qq|telegram)://[^\s\]]+)(?: 来源=([^\]]+))?\]$")
+MARKER = re.compile(
+    r"^\[图片 id=((?:qq|qqofficial|telegram)://[^\s\]]+)(?: 来源=([^\]]+))?\]$"
+)
 
 
 def deduplicate_markers(messages, text_factory):

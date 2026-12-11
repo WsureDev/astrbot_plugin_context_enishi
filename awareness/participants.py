@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from dataclasses import field as data_field
 from datetime import UTC, datetime
 
+from ..channels.messages import event_record
 from ..channels.native import field
 from ..channels.transport import ChannelError
 from ..settings import platform_name, scope
@@ -57,6 +58,16 @@ def current_speaker(event, now):
             last_spoke_at=None,
         )
     raw = field(event.message_obj, "raw_message", {})
+    if platform_name(event) == "qq_official":
+        record = event_record(event)
+        sender = record["sender"]
+        return dict(
+            user_id=sender.get("user_id"),
+            actor_type="user",
+            display_name=label(sender.get("nickname") or sender.get("user_id")),
+            last_spoke_at=epoch(record["timestamp"]) or now,
+            message_key="official:" + str(record.get("message_id") or ""),
+        )
     if platform_name(event) == "telegram":
         message = field(raw, "message") or field(raw, "effective_message") or {}
         sender_chat = field(message, "sender_chat")
@@ -108,6 +119,8 @@ class ParticipantDirectory:
 
     async def chat_info(self, event):
         platform = platform_name(event)
+        if platform == "qq_official":
+            return (await self.sources.official(event).call("chat"))["chat"]
         raw = field(event.message_obj, "raw_message", {})
         message = field(raw, "message") or field(raw, "effective_message") or {}
         chat = field(message, "chat", {}) if platform == "telegram" else {}
@@ -308,7 +321,7 @@ class ParticipantDirectory:
         if not event.get_group_id():
             raise ChannelError("群聊人员名单仅适用于群聊")
         platform = platform_name(event)
-        if platform not in {"qq", "telegram"}:
+        if platform not in {"qq", "telegram", "qq_official"}:
             raise ChannelError("当前渠道不支持人员名单")
         if order not in {"recent", "frequency"}:
             raise ValueError("排序必须是 recent（最近发言）或 frequency（时段发言数）")
@@ -325,6 +338,10 @@ class ParticipantDirectory:
         start = parse_time(start_time, end - hours * 3600) if period else 0.0
         if start < 0 or start > end:
             raise ValueError("统计起始时间必须不晚于结束时间")
+        if platform == "qq_official":
+            return await self.sources.official(event).call(
+                "people", order=order, limit=limit, since=start, until=end
+            )
         chat = await self.chat_info(event)
         people, warnings, membership_complete = {}, [], False
         if platform == "qq":

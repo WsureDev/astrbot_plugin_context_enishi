@@ -16,6 +16,11 @@ class ChannelTransport:
         self.settings = settings
         self.timeout = settings.integer("request_timeout_seconds", 30, 1, 120)
 
+    def official(self, event):
+        from .official import OfficialChannel
+
+        return OfficialChannel(self, event)
+
     def client(self, event: Any, telegram: bool = False):
         current = getattr(event, "client" if telegram else "bot", None)
         if current is not None:

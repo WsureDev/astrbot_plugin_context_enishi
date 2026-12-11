@@ -10,7 +10,7 @@ from ..settings import platform_name
 
 
 def prepare_component_context(event, request, text_factory):
-    if platform_name(event) != "qq":
+    if platform_name(event) not in {"qq", "qq_official"}:
         return
     record = event_record(event)
     if not any(

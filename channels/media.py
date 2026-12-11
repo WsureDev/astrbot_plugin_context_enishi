@@ -78,6 +78,14 @@ class MediaSources(ChannelTransport):
         raw = field(event.message_obj, "raw_message")
         platform = platform_name(event)
         images: list[SourceImage] = []
+        if platform == "qq_official":
+            from .official import fallback_images
+
+            try:
+                return await self.official(event).images()
+            except ChannelError as exc:
+                event.set_extra("_enishi_official_error", str(exc))
+                return fallback_images(event)
         if platform == "telegram":
             message = field(raw, "message") or field(raw, "effective_message")
             for component in field(event.message_obj, "message", []):
@@ -366,6 +374,9 @@ class MediaSources(ChannelTransport):
                             media.download_as_bytearray(), self.timeout
                         )
                     )
+                elif ref.platform == "qq_official":
+                    source = await self.official(event).image_source(ref)
+                    data = await self.bytes_from_source(source, max_bytes=max_bytes)
                 elif ref.platform == "qq":
                     try:
                         source = await self._qq_source(event, ref)

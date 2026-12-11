@@ -17,7 +17,11 @@ def test_ui_is_channel_first_with_native_model_selectors():
     schema = json.loads((Path(__file__).parents[1] / "_conf_schema.json").read_text())
     assert next(iter(schema)) == "channel_settings"
     assert schema["channel_settings"]["type"] == "template_list"
-    assert set(schema["channel_settings"]["templates"]) == {"qq", "telegram"}
+    assert set(schema["channel_settings"]["templates"]) == {
+        "qq",
+        "telegram",
+        "qq_official",
+    }
     assert not {
         "default_mode",
         "channels",

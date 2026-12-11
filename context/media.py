@@ -235,7 +235,9 @@ class MediaPolicy:
     def _native_marker(self, part: Any) -> str:
         image = field(part, "image_url", {})
         native = field(image, "id", "")
-        if isinstance(native, str) and native.startswith(("qq://", "telegram://")):
+        if isinstance(native, str) and native.startswith(
+            ("qq://", "qqofficial://", "telegram://")
+        ):
             return f"[图片 id={native}]"
         return "[图片像素已移出上下文；旧记录未保留渠道原生ID，无法据此回取]"
 

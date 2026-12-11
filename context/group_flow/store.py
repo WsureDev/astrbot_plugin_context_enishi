@@ -135,6 +135,57 @@ class FlowStore:
                 missing=missing,
             )
 
+    def observe_external(self, scope, target, metadata, source_key):
+        """Persist cursor metadata only; official message bodies stay in TS."""
+        with self.lock:
+            state = self._state()
+            flow = self._flow(state, scope)
+            previous = flow.get("source_key")
+            if (
+                previous is not None
+                and previous != source_key
+                or previous is None
+                and flow["last_seq"]
+            ):
+                raise ValueError("流水来源已改变，请先执行清理群聊流水以重新建立游标")
+            flow.update(
+                last_seq=max(flow["last_seq"], target),
+                meta=metadata,
+                source_key=source_key,
+            )
+            write_json(self.state_path, state)
+            return target
+
+    def external_cursor(self, scope, conversation):
+        with self.lock:
+            state = self._state()
+            flow = self._flow(state, scope)
+            return dict(
+                cursor=max(
+                    flow["floor"],
+                    int(state["cursors"].get(self._cursor_key(scope, conversation), 0)),
+                ),
+                generation=flow["generation"],
+            )
+
+    def reset_external(self, scope, target, metadata, source_key):
+        with self.lock:
+            state = self._state()
+            flow = self._flow(state, scope)
+            for key, value in list(state["cursor_meta"].items()):
+                if value.get("scope") == scope:
+                    state["cursor_meta"].pop(key)
+                    state["cursors"].pop(key, None)
+            flow.update(
+                last_seq=target,
+                floor=target,
+                generation=flow["generation"] + 1,
+                meta=metadata,
+                source_key=source_key,
+            )
+            self._write_records(scope, [])
+            write_json(self.state_path, state)
+
     def commit(self, scope, conversation, target, generation):
         with self.lock:
             state = self._state()

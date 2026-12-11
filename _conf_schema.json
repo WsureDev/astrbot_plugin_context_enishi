@@ -1,8 +1,6 @@
 {
   "channel_settings": {
-    "type": "template_list",
-    "description": "渠道上下文设置",
-    "hint": "先选择 QQ 或 Telegram，再分别设置上下文整理、聊天感知增强及适用范围。",
+    "hint": "选择 QQ（NapCat）、QQ 官方（TS 网关）或 Telegram，再分别设置上下文、聊天环境及适用范围。",
     "default": [
       {
         "__template_key": "qq",
@@ -29,6 +27,29 @@
       },
       {
         "__template_key": "telegram",
+        "context": {
+          "image_mode": "disabled",
+          "caption_provider_id": "",
+          "caption_fallback_provider_ids": [],
+          "caption_cache_ttl_hours": 0,
+          "max_caption_chars": 4000,
+          "group_flow_enabled": false
+        },
+        "awareness": {
+          "enabled": true,
+          "inject_environment": false,
+          "summary_members": 8,
+          "summary_max_chars": 1600,
+          "max_participants": 100,
+          "scan_pages": 10
+        },
+        "scope": {
+          "platform_id": "",
+          "chat_id": ""
+        }
+      },
+      {
+        "__template_key": "qq_official",
         "context": {
           "image_mode": "disabled",
           "caption_provider_id": "",
@@ -299,8 +320,134 @@
             }
           }
         }
+      },
+      "qq_official": {
+        "name": "QQ 官方（TS 网关）",
+        "hint": "需要 QQ 网关桥接及 TS 网关 v0.3.0+。使用已归档消息、官方 OpenID 与已观察成员；原始历史保留在 TS。",
+        "items": {
+          "context": {
+            "type": "object",
+            "description": "上下文整理",
+            "hint": "控制图片进入主模型和历史的方式，并管理转述与临时文件。",
+            "items": {
+              "image_mode": {
+                "type": "string",
+                "description": "主模型图片输入方式",
+                "options": [
+                  "disabled",
+                  "current_turn",
+                  "reference_only"
+                ],
+                "labels": [
+                  "关闭图片管理",
+                  "本轮放行",
+                  "始终使用图片ID"
+                ],
+                "default": "disabled",
+                "hint": "本轮放行：当前消息及引用（含合并转发）的图片像素会发送给主模型，后续历史只留原生 ID。始终使用图片ID：主模型不接收图片像素，通过 describe_channel_image 按需转述。关闭图片管理：使用 AstrBot 原有行为。"
+              },
+              "caption_provider_id": {
+                "type": "string",
+                "description": "图片转述模型",
+                "_special": "select_provider",
+                "default": "",
+                "hint": "选择已在 AstrBot 配置的视觉模型；留空使用 AstrBot 的图片转述模型。"
+              },
+              "caption_fallback_provider_ids": {
+                "type": "list",
+                "description": "备用图片转述模型",
+                "items": {
+                  "type": "string"
+                },
+                "_special": "select_providers",
+                "default": [],
+                "hint": "主转述模型失败、超时、不支持图片或返回空内容时，按选择顺序逐个回退。"
+              },
+              "caption_cache_ttl_hours": {
+                "type": "int",
+                "description": "转述结果有效期（小时）",
+                "default": 0,
+                "hint": "0 表示永不失效。仅保存转述文字；图片每次重新从来源读取，来源失效时读取失败。"
+              },
+              "max_caption_chars": {
+                "type": "int",
+                "description": "转述最大字符数",
+                "default": 4000
+              },
+              "group_flow_enabled": {
+                "type": "bool",
+                "description": "接管群聊流水",
+                "default": false,
+                "hint": "启用后由 Enishi 记录并注入 META 增量消息；先停用外部 Flow 和 AstrBot 内置群聊消息注入，避免冲突。与图片模式独立。"
+              }
+            }
+          },
+          "awareness": {
+            "type": "object",
+            "description": "聊天感知增强",
+            "hint": "查询成员与聊天环境；默认只提供工具，不自动加入主模型上下文。",
+            "items": {
+              "enabled": {
+                "type": "bool",
+                "description": "启用聊天感知工具",
+                "default": true,
+                "hint": "提供群聊人员、聊天环境、历史发言、消息、头像及成员查询，不依赖图片管理模式。"
+              },
+              "inject_environment": {
+                "type": "bool",
+                "description": "自动附加聊天环境摘要",
+                "default": false,
+                "hint": "默认关闭，仅通过工具按需查询。开启后在当前主模型请求中附上少量环境资料，不修改历史或人格提示词。"
+              },
+              "summary_members": {
+                "type": "int",
+                "description": "环境摘要最多列出人数",
+                "default": 8,
+                "hint": "仅影响自动摘要，范围 1–30，按最近发言顺序。"
+              },
+              "summary_max_chars": {
+                "type": "int",
+                "description": "环境摘要最大字符数",
+                "default": 1600,
+                "hint": "仅影响自动摘要，范围 256–8192，名单按长度预算裁剪。"
+              },
+              "max_participants": {
+                "type": "int",
+                "description": "人员名单最大返回人数",
+                "default": 100,
+                "hint": "范围 1–500；超过时返回截断标记，发言频次仍扫描整个允许时段。"
+              },
+              "scan_pages": {
+                "type": "int",
+                "description": "人员活跃度最多扫描页数",
+                "default": 10,
+                "hint": "每页最多 100 条，仅限制新人员名单统计。原有历史发言工具限额保持不变。"
+              }
+            }
+          },
+          "scope": {
+            "type": "object",
+            "description": "适用范围（可选）",
+            "items": {
+              "platform_id": {
+                "type": "string",
+                "description": "限定机器人实例",
+                "default": "",
+                "hint": "留空应用该渠道全部机器人；需要分别配置同渠道机器人时，填写其平台实例 ID。"
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "限定群或话题",
+                "default": "",
+                "hint": "留空应用全部会话；可填写 QQ 群 OpenID，或 TG 群 OpenID及 #话题编号。"
+              }
+            }
+          }
+        }
       }
-    }
+    },
+    "type": "template_list",
+    "description": "渠道上下文设置"
   },
   "request_timeout_seconds": {
     "type": "int",

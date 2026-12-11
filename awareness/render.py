@@ -27,7 +27,7 @@ def messages(event, result):
     if records is None:
         records = [result]
     if any(
-        part.get("id", "").startswith("qq://")
+        part.get("id", "").startswith(("qq://", "qqofficial://"))
         for record in records
         for part in record.get("message", [])
     ):
@@ -102,7 +102,11 @@ def member(event, result):
         for key in ("role", "status", "username", "join_time", "last_sent_time")
         if result.get(key) is not None
     )
-    return table([result], event_meta(event), fields=tuple(fields))
+    metadata = event_meta(event)
+    for key in ("source", "complete", "avatar_available"):
+        if key in result:
+            metadata[key] = result[key]
+    return table([result], metadata, fields=tuple(fields))
 
 
 def environment(event, result):

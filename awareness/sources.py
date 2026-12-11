@@ -7,7 +7,7 @@ from ..channels.content_reader import qq_message_payload, read_content
 from ..channels.messages import local_record, qq_record, telegram_record, unix_time
 from ..channels.native import ImageRef, field
 from ..channels.transport import ChannelError, ChannelTransport
-from ..settings import platform_name, scope
+from ..settings import platform_name, reference_scope, scope
 
 
 class ChatSources(ChannelTransport):
@@ -15,6 +15,16 @@ class ChatSources(ChannelTransport):
 
     async def user_avatar(self, event: Any, user_id: str) -> ImageRef:
         user_id = user_id or str(event.get_sender_id())
+        if platform_name(event) == "qq_official":
+            result = await self.official(event).call("avatar", userId=user_id)
+            event.set_extra("_enishi_official_avatar", result)
+            return ImageRef(
+                "qq_official",
+                str(event.get_platform_id()),
+                reference_scope(event),
+                "avatar",
+                user_id,
+            )
         if not user_id.lstrip("-").isdigit():
             raise ChannelError("avatar lookup requires a numeric platform user ID")
         if platform_name(event) == "qq":
@@ -41,6 +51,15 @@ class ChatSources(ChannelTransport):
 
     async def enrich_reply(self, event, part):
         part = dict(part)
+        if platform_name(event) == "qq_official":
+            if part.get("id") and not part.get("sender_id"):
+                try:
+                    view = await self.official(event).message(part["id"])
+                    part["sender_id"] = view["record"]["sender"].get("user_id")
+                    part["sender_nickname"] = view["record"]["sender"].get("nickname")
+                except ChannelError:
+                    pass
+            return part
         if platform_name(event) != "qq" or part.get("sender_id") or not part.get("id"):
             return part
         try:
@@ -62,6 +81,15 @@ class ChatSources(ChannelTransport):
         return part
 
     async def message(self, event: Any, message_id: str) -> dict:
+        if platform_name(event) == "qq_official":
+            official = self.official(event)
+            view = await official.message(message_id)
+            return dict(
+                source="qq_gateway_archive",
+                complete=False,
+                coverage=view["coverage"],
+                **official.record(view),
+            )
         if platform_name(event) == "qq":
             payload = await qq_message_payload(self, event, message_id)
             result = self._render_qq_message(event, payload)
@@ -106,6 +134,8 @@ class ChatSources(ChannelTransport):
         pages = 0
         cursor = before_id
         exhausted = False
+        if platform_name(event) == "qq_official":
+            return await self.official(event).history(user_id, limit, cutoff, before_id)
         if platform_name(event) == "qq":
             if not event.get_group_id():
                 raise ChannelError("QQ history lookup requires a group event")
@@ -223,6 +253,8 @@ class ChatSources(ChannelTransport):
 
     async def member_info(self, event: Any, user_id: str) -> dict:
         user_id = user_id or str(event.get_sender_id())
+        if platform_name(event) == "qq_official":
+            return await self.official(event).call("member", userId=user_id)
         if platform_name(event) == "qq":
             result = await self.action(
                 event,

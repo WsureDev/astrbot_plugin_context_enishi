@@ -27,7 +27,13 @@ def unix_time(value):
     try:
         number = float(value)
     except (ValueError, TypeError, OverflowError):
-        return None
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            number = (
+                parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+            ).timestamp()
+        except (ValueError, TypeError, OverflowError):
+            return None
     if math.isfinite(number) and number > 0:
         return number
     return None
@@ -45,6 +51,14 @@ def event_meta(event):
         "platform_meta.id": str(event.get_platform_id()),
         "session_id": str(field(obj, "session_id") or scope(event)),
     }
+    if platform_name(event) == "qq_official":
+        from ..settings import official_peer
+
+        metadata["source"] = "qq_gateway_archive"
+        metadata["scope.kind"] = official_peer(event)[0]
+        error = event.get_extra("_enishi_official_error")
+        if error:
+            metadata["source_error"] = error
     if event.get_group_id():
         group_id = str(event.get_group_id())
         name = field(group, "group_name")
@@ -121,6 +135,10 @@ def telegram_record(event, payload):
 
 
 def event_record(event):
+    if platform_name(event) == "qq_official":
+        from .official import event_record as official_record
+
+        return official_record(event)
     obj = event.message_obj
     raw = field(obj, "raw_message")
     if platform_name(event) == "telegram":

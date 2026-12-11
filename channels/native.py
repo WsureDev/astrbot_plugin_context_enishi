@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
-from ..settings import platform_name, scope
+from ..settings import platform_name, reference_scheme, reference_scope, scope
 
 
 def field(value: Any, name: str, default: Any = None) -> Any:
@@ -38,13 +38,13 @@ class ImageRef:
         path = "/".join(
             quote(v, safe="") for v in (self.chat, self.kind, self.native_id)
         )
-        return f"{self.platform}://{quote(self.account, safe='')}/{path}?{urlencode(query)}"
+        return f"{reference_scheme(self.platform)}://{quote(self.account, safe='')}/{path}?{urlencode(query)}"
 
     @classmethod
     def parse(cls, value: str, event: Any) -> ImageRef:
         platform = platform_name(event)
         account = str(event.get_platform_id())
-        chat = scope(event)
+        chat = reference_scope(event)
         if not isinstance(value, str) or not value.strip() or len(value) > 8192:
             raise ValueError("invalid native image ID")
         value = value.strip()
@@ -61,15 +61,23 @@ class ImageRef:
         if len(parts) != 3:
             raise ValueError("invalid native image URI")
         if (
-            parsed.scheme != platform
+            parsed.scheme != reference_scheme(platform)
             or unquote(parsed.netloc) != account
             or parts[0] != chat
         ):
             raise ValueError("image belongs to another channel")
         query = parse_qs(parsed.query)
         index = int(query.get("i", ["0"])[0])
-        if index < 0 or index > 10000 or parts[1] not in {"image", "message", "avatar"}:
+        if (
+            index < 0
+            or index > 10000
+            or parts[1] not in {"image", "message", "avatar", "archive"}
+        ):
             raise ValueError("invalid native image locator")
+        if parts[1] == "archive" and (
+            platform != "qq_official" or not parts[2].isdigit() or int(parts[2]) <= 0
+        ):
+            raise ValueError("invalid official archive image locator")
         if not parts[2] or (
             parts[1] != "message" and ("/" in parts[2] or "\\" in parts[2])
         ):

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from ..channels.media import MediaSources
 from ..channels.native import field
+from ..channels.transport import ChannelError
 from ..identity import caption_data_directory
 from ..observability import Diagnostics
-from ..settings import MODE_DISABLED
+from ..settings import MODE_DISABLED, platform_name
 from .components import prepare_component_context
 from .group_flow.service import GroupFlow
 from .media import MediaPolicy
@@ -66,6 +67,11 @@ class ContextOrganizer:
             and self.text_factory is not None
             and self.settings.awareness_for_event(event).enabled
         ):
+            if platform_name(event) == "qq_official" and self.channels is not None:
+                try:
+                    await self.channels.official(event).current()
+                except ChannelError as exc:
+                    event.set_extra("_enishi_official_error", str(exc))
             prepare_component_context(event, request, self.text_factory)
         if self.enabled_event(event):
             await self.policy.prepare_request(event, request)

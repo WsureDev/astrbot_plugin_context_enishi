@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..settings import scope
+from ..settings import platform_name, scope
 from .content_details import content_features
 from .content_refs import ContentRef, content_type
 from .native import field, normalize_segments
@@ -25,6 +25,8 @@ async def qq_message_payload(transport, event, message_id):
 
 async def read_content(transport, event, content_id):
     ref = ContentRef.parse(content_id, event)
+    if platform_name(event) == "qq_official":
+        return await transport.official(event).content(ref)
     payload = await qq_message_payload(transport, event, ref.message_id)
     segments = [
         part

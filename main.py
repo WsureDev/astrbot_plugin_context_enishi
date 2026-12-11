@@ -103,7 +103,7 @@ class EnishiPlugin(Star):
         plugins = getattr(event, "plugins_name", None)
         if plugins is not None and PLUGIN not in plugins:
             return False
-        return platform_name(event) in {"qq", "telegram"}
+        return platform_name(event) in {"qq", "telegram", "qq_official"}
 
     @filter.on_waiting_llm_request()
     async def log_waiting_request(self, event: AstrMessageEvent):
@@ -222,13 +222,13 @@ class EnishiPlugin(Star):
         days: int = 1,
         before_id: str = "",
     ) -> str:
-        """查询当前群中某人的历史发言。QQ 读取 NapCat，TG 仅查询已保存本地记录并标明覆盖范围。
+        """查询当前会话中某人的历史发言。QQ 读取 NapCat；官方 QQ 读取 TS 网关归档；TG 查询已保存本地记录。均标明覆盖范围。
 
         Args:
             user_id(string): 渠道原生用户 ID；空字符串查询所有人。
             limit(number): 返回条数，默认 20。
             days(number): 回溯天数，默认 1。
-            before_id(string): QQ 分页游标；TG 的本地历史记录 ID，不是 Telegram 消息 ID。
+            before_id(string): 使用返回的 next_cursor；官方 QQ 与 TG 是本地递增游标，不是官方原生消息 ID。
         """
         try:
             self.awareness.require_enabled(event)
@@ -253,7 +253,17 @@ class EnishiPlugin(Star):
         try:
             self.awareness.require_enabled(event)
             ref = await self.awareness.sources.user_avatar(event, user_id)
-            return json.dumps({"ok": True, "image_id": ref.uri}, ensure_ascii=False)
+            result = {"ok": True, "image_id": ref.uri}
+            if platform_name(event) == "qq_official":
+                source = event.get_extra("_enishi_official_avatar", {})
+                result.update(
+                    {
+                        key: source[key]
+                        for key in ("source", "supplied_by_event", "note")
+                        if key in source
+                    }
+                )
+            return json.dumps(result, ensure_ascii=False)
         except (ChannelError, ValueError) as exc:
             return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
@@ -282,7 +292,7 @@ class EnishiPlugin(Star):
         """按非图片组件完整 id 读取 QQ 原文。支持小程序／分享 JSON、XML、Markdown、文件、语音、视频、合并转发等；返回完整原始 data 和卡片链接字段。先从消息或群聊 META 获取组件 id；没有时先 get_channel_message(message_id)。不联网打开链接、不下载媒体。
 
         Args:
-            content_id(string): Json(id=...)、Xml(id=...) 等非图片组件中的完整 qq:// 定位，不能传图片 ID。
+            content_id(string): Json(id=...)、Xml(id=...) 等非图片组件的完整 qq:// 或 qqofficial:// 定位，不能传图片 ID。
         """
         try:
             self.awareness.require_enabled(event)
@@ -330,7 +340,7 @@ class EnishiPlugin(Star):
     ) -> str:
         """查询当前群的人员名单，默认按最近发言顺序；可按时段内观察到的发言数排序。
 
-        QQ 使用 NapCat 成员快照与协议可读历史；TG 使用已有本地记录和当前消息，
+        QQ 使用 NapCat 成员快照与协议可读历史；官方 QQ 使用 TS 归档中的已观察成员；TG 使用已有本地记录和当前消息，
         不能枚举全部群成员。统计受扫描预算限制，observed_messages 是已观察到的
         次数，不是完整发言数；结合 membership_complete、activity 和 coverage 使用。
 
