@@ -6,3 +6,5 @@ mcp==1.30.0
 pydantic>=2.10,<3
 jsonschema>=4,<5
 docstring-parser>=0.16,<1
+PyYAML>=6
+packaging>=24

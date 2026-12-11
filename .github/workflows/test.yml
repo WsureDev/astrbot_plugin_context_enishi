@@ -6,6 +6,23 @@ permissions:
   contents: read
 
 jobs:
+  install-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AstrBotDevs/AstrBot
+          ref: v4.30.4
+          path: .test-astrbot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Validate native install metadata and discover the management page
+        run: python -m pytest -q tests/test_install_metadata.py
+        env:
+          ASTRBOT_SOURCE: .test-astrbot
   without-official:
     runs-on: ubuntu-latest
     strategy:

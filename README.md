@@ -2,7 +2,7 @@
 
 Enishi 取日语「えにし／縁」的罗马音，意为缘或联系。`astrbot_plugin_context_enishi` 让 AstrBot 整理提供给模型的上下文，并按需认识聊天中的人和环境。适用于 AstrBot 4.28.0 及以上版本（Python 3.12+），支持 QQ/NapCat、QQ 官方（TS 网关）和 Telegram。
 
-v0.5.2 适配 AstrBot 4.30.4 的原生 Agent 模块与 Pillow 13，并修复卸载时已完成任务可能令主事件循环空转的问题。
+v0.5.3 修复 AstrBot 4.30.4 安装阶段的页面元数据校验；同时包含原生 Agent 模块与 Pillow 13 适配，以及卸载时主事件循环空转的修复。
 
 **官方 QQ 集成是可选功能，默认关闭。** NapCat／Telegram 用户沿用原配置，不需要官方 SDK、桥接插件、TS 网关或任何私有仓库访问权限。默认配置只创建 QQ（NapCat）和 Telegram 条目。
 
