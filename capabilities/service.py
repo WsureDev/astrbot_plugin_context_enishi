@@ -423,5 +423,9 @@ class CapabilityService:
         await self.observer.close()
         # Drain producers first, then flush a final state snapshot.
         while self.tasks:
-            await asyncio.gather(*list(self.tasks), return_exceptions=True)
+            pending = list(self.tasks)
+            await asyncio.gather(*pending, return_exceptions=True)
+            # gather can finish synchronously for completed tasks, before their
+            # queued discard callbacks run. Remove them here to avoid spinning.
+            self.tasks.difference_update(pending)
         await self.persist()

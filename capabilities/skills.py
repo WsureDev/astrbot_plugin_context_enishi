@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from dataclasses import replace
 
 from ..channels.native import field
+from ..framework import main_agent_module
 from .catalog import digest, skill_entries
 from .patches import Patches
 from .skill_source import DEFAULT_SANDBOX_BOOTER, NEO_WORKSPACE_ROOT
@@ -19,11 +20,14 @@ class SkillIntegration:
 
     def install(self, agent_module=None, manager_class=None):
         if agent_module is None:
-            from astrbot.core import astr_main_agent as agent_module
             from astrbot.core.skills.skill_manager import SkillManager
 
+            agent_module = main_agent_module("persona")
             manager_class = SkillManager
-        self.patches.add(agent_module, "_ensure_persona_and_skills", self._scope)
+        scope = "_ensure_persona_and_skills"
+        if not hasattr(agent_module, scope):
+            scope = "apply_persona"
+        self.patches.add(agent_module, scope, self._scope)
         self.patches.add(agent_module, "build_skills_prompt", self._render)
         if manager_class is not None:
             for name in (

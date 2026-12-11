@@ -3,6 +3,7 @@ from __future__ import annotations
 from ..channels.media import MediaSources
 from ..channels.native import field
 from ..channels.transport import ChannelError
+from ..framework import main_agent_module
 from ..identity import caption_data_directory
 from ..observability import Diagnostics
 from ..settings import MODE_DISABLED, platform_name
@@ -46,9 +47,7 @@ class ContextOrganizer:
         try:
             self.flow.initialize(data / "flow")
             self.integration.install(runner_class, executor_class)
-            from astrbot.core import astr_main_agent
-
-            self.integration.defer_builtin_caption(astr_main_agent)
+            self.integration.defer_builtin_caption(main_agent_module("request"))
             try:
                 from astrbot.core.platform.sources.telegram.tg_adapter import (
                     TelegramPlatformAdapter,

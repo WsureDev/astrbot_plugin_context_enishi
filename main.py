@@ -8,7 +8,6 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, StarTools
 from astrbot.core.agent.message import TextPart
 from astrbot.core.agent.runners.tool_loop_agent_runner import ToolLoopAgentRunner
-from astrbot.core.astr_agent_tool_exec import FunctionToolExecutor
 from astrbot.core.utils.astrbot_path import get_astrbot_temp_path
 
 from .awareness.service import ChatAwareness
@@ -18,6 +17,7 @@ from .channels.native import field
 from .channels.transport import ChannelError
 from .context.additions import append_temporary_text
 from .context.service import ContextOrganizer
+from .framework import tool_executor_class
 from .identity import PLUGIN
 from .settings import MODE_LABELS, Settings, migrate_channel_settings, platform_name
 
@@ -41,6 +41,7 @@ class EnishiPlugin(Star):
         self.capability_api = CapabilityAPI(context, self.capabilities)
 
     async def initialize(self):
+        FunctionToolExecutor = tool_executor_class()
         data = Path(StarTools.get_data_dir(PLUGIN))
         temporary = Path(get_astrbot_temp_path())
         await self.organizer.initialize(

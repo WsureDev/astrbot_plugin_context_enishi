@@ -6,6 +6,7 @@ import asyncio
 from pathlib import Path, PurePosixPath
 
 from ..channels.native import field
+from ..framework import computer_booter
 
 DEFAULT_SANDBOX_BOOTER = "shipyard_neo"
 NEO_WORKSPACE_ROOT = PurePosixPath("/workspace")
@@ -62,8 +63,7 @@ async def read_skill(context, event, skill):
     if booter_type == "shipyard_neo":
         read_path = neo_read_path(path)
     try:
-        from astrbot.core.computer.computer_client import get_booter
-
+        get_booter = computer_booter()
         booter = await get_booter(context, event.unified_msg_origin)
         result = await booter.fs.read_file(
             read_path, encoding="utf-8", offset=None, limit=None

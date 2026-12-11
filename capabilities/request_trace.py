@@ -9,6 +9,7 @@ import weakref
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from ..channels.native import field
+from ..framework import main_agent_module
 from .patches import Patches
 
 NATIVE_PREPARATION_STAGES = {
@@ -38,7 +39,7 @@ class RequestTrace:
         self.waiters = weakref.WeakKeyDictionary()
 
     def install(self):
-        from astrbot.core import astr_main_agent
+        astr_main_agent = main_agent_module("builder")
 
         internal = sys.modules.get(INTERNAL_STAGE_MODULE)
         if internal is not None:
@@ -49,6 +50,25 @@ class RequestTrace:
                 self.patches.add(manager, "acquire_lock", self.lock)
         for name, stage in NATIVE_PREPARATION_STAGES.items():
             self.patches.add(astr_main_agent, name, self.wrap(stage))
+        if not hasattr(astr_main_agent, "_get_session_conv"):
+            for part, methods in {
+                "providers": {"select_chat_provider": "native.select_provider"},
+                "request": {
+                    "_get_session_conv": "native.load_conversation",
+                    "prepare_request": "native.decorate_request",
+                    "collect_initial_request": "native.quoted_message",
+                },
+                "persona": {"apply_persona": "native.persona_skills"},
+                "workspace": {
+                    "apply_workspace_instructions": "native.workspace_prompt"
+                },
+                "knowledge_base": {
+                    "apply_knowledge_base": "native.knowledge_retrieval"
+                },
+            }.items():
+                module = main_agent_module(part)
+                for name, stage in methods.items():
+                    self.patches.add(module, name, self.wrap(stage))
         self.service.diagnostics.emit(
             "diagnostics.native_hooks", methods=[row[1] for row in self.patches.rows]
         )

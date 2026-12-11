@@ -391,11 +391,14 @@ class RunnerIntegration:
         self._replace(adapter_class, "convert_message", wrapped)
 
     def defer_builtin_caption(self, main_agent_module):
-        original = main_agent_module._decorate_llm_request
+        name = "_decorate_llm_request"
+        if not hasattr(main_agent_module, name):
+            name = "prepare_request"
+        original = getattr(main_agent_module, name)
+        signature = inspect.signature(original)
         integration = self
 
-        @functools.wraps(original)
-        async def wrapped(event, req, plugin_context, config, provider=None):
+        def adapted_config(event, plugin_context, config):
             if integration.active and integration.owner.enabled_event(event):
                 if (
                     integration.owner.settings.for_event(event).mode
@@ -414,9 +417,31 @@ class RunnerIntegration:
                             "default_image_caption_provider_id": "",
                         },
                     )
-            return await original(event, req, plugin_context, config, provider=provider)
+            return config
 
-        self._replace(main_agent_module, "_decorate_llm_request", wrapped)
+        @functools.wraps(original)
+        async def wrapped(*args, **kwargs):
+            bound = signature.bind(*args, **kwargs)
+            bound.arguments["config"] = adapted_config(
+                bound.arguments["event"],
+                bound.arguments["plugin_context"],
+                bound.arguments["config"],
+            )
+            return await original(*bound.args, **bound.kwargs)
+
+        if name == "_decorate_llm_request":
+
+            @functools.wraps(original)
+            async def wrapped(event, req, plugin_context, config, provider=None):
+                return await original(
+                    event,
+                    req,
+                    plugin_context,
+                    adapted_config(event, plugin_context, config),
+                    provider=provider,
+                )
+
+        self._replace(main_agent_module, name, wrapped)
 
     def _replace(self, target, name, wrapper):
         original = inspect.getattr_static(target, name)
