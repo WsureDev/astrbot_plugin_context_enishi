@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+
 from astrbot_plugin_context_enishi import framework
 from astrbot_plugin_context_enishi.capabilities.service import CapabilityService
 from astrbot_plugin_context_enishi.context.runtime import RunnerIntegration
