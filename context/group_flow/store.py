@@ -54,7 +54,9 @@ class FlowStore:
             return []
         records = [
             json.loads(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
+            # JSONL records use LF. Unicode separators such as U+2028 are
+            # valid inside JSON strings and must not split a person's name.
+            for line in path.read_text(encoding="utf-8").split("\n")
             if line.strip()
         ]
         previous = 0
